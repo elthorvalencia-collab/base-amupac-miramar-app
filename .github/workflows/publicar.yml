@@ -1,0 +1,28 @@
+name: Publicar Base AMUPAC Miramar v3.5
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruir APK firmado v3.5 y verificar huella
+        run: |
+          base64 -d apk.b64 > base-amupac-miramar.apk
+          echo "0d17ff56528fc44ff7730d5505c50ab747a3e31a50d404d624c595f6cfe94fd9  base-amupac-miramar.apk" | sha256sum -c -
+          sha256sum base-amupac-miramar.apk > apk-sha256.txt
+      - name: Release v3.5
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.5
+          name: Base AMUPAC Miramar v3.5
+          make_latest: true
+          files: |
+            base-amupac-miramar.apk
+            apk-sha256.txt
+          body: |
+            v3.5 voz propia, opciones realistas y permisos satelitales de investigación. © 2026 Héctor Valencia.

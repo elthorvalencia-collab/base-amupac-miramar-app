@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila y firma el APK v3.2 de Base AMUPAC Miramar sin Gradle: aapt2 + javac + d8 + zipalign + apksigner.
+# Compila y firma el APK v3.5 de Base AMUPAC Miramar sin Gradle: aapt2 + javac + d8 + zipalign + apksigner.
 # © 2026 Héctor Valencia. La llave vive fuera del repo (keys/ local, jamás se sube);
 # nunca se imprime la contraseña. Uso:
 #   KEYSTORE=$PWD/keys/amupac.keystore KEY_PASS_FILE=$PWD/keys/pass.txt scripts/build-apk.sh
@@ -22,7 +22,7 @@ mkdir -p "$WORK/assets" "$WORK/classes" "$WORK/dex" "$WORK/compiled"
 # difusión (kit/QR/cartel/play-store no van dentro del APK). Lo que aún no
 # exista se avisa y se salta, para poder compilar pruebas parciales.
 for item in index.html descarga.html  \
-            manifest.json sw.js   \
+            manifest.json sw.js version.json qr-descarga.png   \
             icon-512.png icon-1024.png icon.svg \
             LICENSE AUTORIA.md README.md; do
   if [ -e "$ROOT/$item" ]; then

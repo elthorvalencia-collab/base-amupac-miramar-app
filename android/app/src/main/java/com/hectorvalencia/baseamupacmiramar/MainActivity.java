@@ -10,6 +10,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.GeolocationPermissions;
@@ -27,9 +30,10 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 /**
- * Base AMUPAC Miramar v3.2 — © 2026 Héctor Valencia.
+ * Base AMUPAC Miramar v3.5 — © 2026 Héctor Valencia.
  * WebView con la PWA en assets (funciona sin conexión con los datos guardados).
  * Los enlaces externos (WhatsApp, 911) salen a su app/navegador.
  */
@@ -40,6 +44,9 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIFICATIONS = 1002;
 
     private WebView web;
+    private TextToSpeech tts;
+    private volatile boolean ttsReady = false;
+    private volatile boolean ttsSpanish = false;
     private ValueCallback<Uri[]> fileCallback;
 
     @Override
@@ -56,6 +63,24 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setGeolocationEnabled(true);
         web.addJavascriptInterface(new Downloader(), "AndroidDownloader");
+        web.addJavascriptInterface(new VozNativa(), "AMUPAC_TTS");
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS && tts != null) {
+                int r = tts.setLanguage(new Locale("es", "MX"));
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    r = tts.setLanguage(new Locale("es"));
+                }
+                ttsSpanish = r != TextToSpeech.LANG_MISSING_DATA
+                        && r != TextToSpeech.LANG_NOT_SUPPORTED;
+                ttsReady = true;
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) { }
+                    @Override public void onDone(String id) { avisarVoz(id, false); }
+                    @Override public void onError(String id) { avisarVoz(id, true); }
+                    @Override public void onError(String id, int code) { avisarVoz(id, true); }
+                });
+            }
+        });
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -203,6 +228,45 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private void avisarVoz(String id, boolean error) {
+        if (web == null || id == null) return;
+        String js = "window." + (error ? "__amupacTtsError" : "__amupacTtsDone")
+                + "&&window." + (error ? "__amupacTtsError" : "__amupacTtsDone")
+                + "('" + id.replaceAll("[^A-Za-z0-9_-]", "") + "')";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    /** Voz nativa de Android: speechSynthesis en WebView a menudo no suena. */
+    public class VozNativa {
+        @JavascriptInterface
+        public boolean hasSpanish() { return ttsReady && ttsSpanish; }
+
+        @JavascriptInterface
+        public boolean speak(String texto, String id, double ritmo) {
+            if (tts == null || !ttsReady || texto == null || texto.isEmpty()) return false;
+            try {
+                tts.setSpeechRate((float) Math.max(0.6, Math.min(1.3, ritmo)));
+                Bundle params = new Bundle();
+                int r = tts.speak(texto, TextToSpeech.QUEUE_FLUSH, params,
+                        id == null ? "amupac" : id);
+                return r == TextToSpeech.SUCCESS;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception ignored) { }
+        super.onDestroy();
     }
 
     @Override
