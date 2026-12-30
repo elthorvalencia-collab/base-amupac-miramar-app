@@ -1,0 +1,32 @@
+{
+  "name": "Base AMUPAC Miramar",
+  "short_name": "AMUPAC Miramar",
+  "description": "Investigación honesta de Héctor Valencia: 175 años de huracanes frente a Playa Miramar, mapa satelital real y veredicto sin humo.",
+  "lang": "es-MX",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#031826",
+  "theme_color": "#031826",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "orientation": "any"
+}
